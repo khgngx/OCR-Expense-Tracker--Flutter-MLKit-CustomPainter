@@ -1,59 +1,219 @@
-# OCR Expense Tracker
+<a id="readme-top"></a>
 
-Flutter app that scans receipts with OCR, parses them with a regex heuristic engine, lets you review/edit, stores them in SQLite, and visualizes spending with pure `CustomPainter` charts and a "daily bill stack".
+[![Contributors][contributors-shield]][contributors-url]
+[![Forks][forks-shield]][forks-url]
+[![Stargazers][stars-shield]][stars-url]
+[![Issues][issues-shield]][issues-url]
 
-Runs on **iOS / Android** (ML Kit, fully offline) and on the **web / PWA** (Tesseract.js in the browser).
+<br />
+<div align="center">
+  <h3 align="center">OCR Expense Tracker</h3>
 
-**Live demo:** `https://khgngx.github.io/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter/` (after enabling GitHub Pages, see below)
+  <p align="center">
+    A cross-platform Flutter app that scans receipts with OCR, parses them with a regex heuristic engine, stores expenses in SQLite, and visualizes spending with pure <code>CustomPainter</code> charts and an interactive daily bill stack.
+    <br />
+    <a href="https://github.com/khgngx/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter"><strong>Explore the docs »</strong></a>
+    <br />
+    <br />
+    <a href="https://khgngx.github.io/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter/">View Live Demo</a>
+    &middot;
+    <a href="https://github.com/khgngx/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter/issues/new?labels=bug">Report Bug</a>
+    &middot;
+    <a href="https://github.com/khgngx/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter/issues/new?labels=enhancement">Request Feature</a>
+  </p>
+</div>
 
-## Try the web demo
+<details>
+  <summary>Table of Contents</summary>
+  <ol>
+    <li>
+      <a href="#about-the-project">About The Project</a>
+      <ul>
+        <li><a href="#built-with">Built With</a></li>
+        <li><a href="#architecture">Architecture</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="#getting-started">Getting Started</a>
+      <ul>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#installation">Installation</a></li>
+      </ul>
+    </li>
+    <li><a href="#usage">Usage</a></li>
+    <li><a href="#deploy">Deploy</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
+    <li><a href="#contributing">Contributing</a></li>
+    <li><a href="#license">License</a></li>
+    <li><a href="#contact">Contact</a></li>
+    <li><a href="#acknowledgments">Acknowledgments</a></li>
+  </ol>
+</details>
 
-- **Onboarding, then Home:** this month's spending with change vs last month and budget progress, quick actions (Scan, Import, Add, Demo) and recent transactions.
-- **Analytics:** month picker, donut chart with legend, budget insight card, and a Trends tab (7 days / 6 months) where you can tap a bar for its amount. All charts are plain `CustomPainter`.
-- **Bills:** the day's receipts as a stack of paper bills you can drag away.
-- **English / Vietnamese:** the language pill (top of Home, onboarding and the side rail) swaps the UI language; the choice is remembered.
-- No receipt at hand? Tap **Demo** to fill the app with sample data, and use **Scan → Samples** to run real OCR + parsing on a bundled sample receipt.
-- **Scan** also works with your webcam (allow camera access) or **Import** of any receipt photo. **Add** enters an expense by hand.
-- On a wide screen you get the **desktop layout** (side rail, two-column pages). The toggle (bottom of the rail, or top-right in phone view) shows the app inside a **simulated phone frame**.
-- On a phone, open the link and use *Add to Home Screen* to install it as a fullscreen PWA.
+## About The Project
 
-### OCR differs by platform
+**OCR Expense Tracker** runs on **iOS / Android** (Google ML Kit, fully offline) and on the **web / PWA** (Tesseract.js in the browser).
 
-| | Engine | Notes |
+Key highlights:
+* **Receipt Scanning & Parsing:** Extracts merchant, date, line items, and totals from receipts using a regex heuristic engine, with a review/edit screen before saving.
+* **CustomPainter Analytics:** Month picker, donut chart with legend, budget insight card, and 7-day / 6-month trend bars — all rendered with pure `CustomPainter`.
+* **Daily Bill Stack:** View the day's receipts as an interactive stack of paper bills you can drag away.
+* **Bilingual UI (EN / VI):** Switch between English and Vietnamese via the language pill (saved across sessions).
+* **Responsive Layout:** Desktop side-rail two-column layout on wide screens, plus a simulated phone-frame toggle and fullscreen mobile PWA support.
+
+### OCR Engine by Platform
+
+| Platform | Engine | Notes |
 |---|---|---|
-| iOS / Android | Google ML Kit | on-device, offline |
-| Web | Tesseract.js (WebAssembly) | runs in the browser, the image is never uploaded; the library and Vietnamese/English language data are downloaded from a CDN on first use; less accurate than ML Kit |
+| iOS / Android | Google ML Kit | On-device, fully offline |
+| Web / PWA | Tesseract.js (WebAssembly) | Runs in browser (images never leave device); loads Vietnamese/English data from CDN on first use |
 
-Sample receipts in `assets/sample_receipts/` are **fake demo data** generated by `tool/generate_sample_receipts.py`.
+> Sample receipts in `assets/sample_receipts/` are fake demo data generated by `tool/generate_sample_receipts.py`.
 
-## Architecture
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-Feature-first, 3 layers (Presentation / Domain / Data):
+### Built With
 
-- `lib/core` – theme and design tokens, formatters, settings (language, budget, onboarding), responsive layout (`layout/`), platform switch (`platform/`)
-- `lib/domain` – `Receipt` model, use cases (parse, save, daily/month summaries, weekly and monthly trends, demo seed)
-- `lib/data` – sqflite database + DAO, `ReceiptRepository`, thumbnail storage
-- `lib/features/*` – `onboarding`, `home`, `shell`, `camera_scan`, `receipt_review`, `transaction_list`, `charts` (analytics), `bill_stack`, `settings`
-- `lib/l10n` – ARB files (en, vi) and the generated `AppLocalizations`; run `flutter gen-l10n` after editing the ARBs
+* [![Flutter][Flutter-shield]][Flutter-url]
+* [![Dart][Dart-shield]][Dart-url]
+* [![SQLite][SQLite-shield]][SQLite-url]
+* [![Google ML Kit][MLKit-shield]][MLKit-url]
+* [![Tesseract.js][Tesseract-shield]][Tesseract-url]
 
-Features read data only through `ReceiptRepository`. Dependencies are wired by hand in `lib/main.dart` and exposed via `AppScope`. Platform-specific pieces (OCR engine, thumbnail storage, database factory) are chosen at compile time in `lib/core/platform/`.
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## Run
+### Architecture
 
-```bash
-flutter pub get
-flutter test
-flutter run -d chrome        # web
-flutter run                  # iOS/Android device (needs a camera for live scan)
-```
+Feature-first, 3-layer architecture (**Presentation / Domain / Data**):
 
-Requirements: Android minSdk 24, iOS 15.5+ (ML Kit).
+* `lib/core` – Theme and design tokens, formatters, settings (language, budget, onboarding), responsive layout (`layout/`), platform switch (`platform/`)
+* `lib/domain` – `Receipt` model, use cases (parse, save, daily/month summaries, weekly and monthly trends, demo seed)
+* `lib/data` – `sqflite` database + DAO, `ReceiptRepository`, thumbnail storage
+* `lib/features/*` – `onboarding`, `home`, `shell`, `camera_scan`, `receipt_review`, `transaction_list`, `charts` (analytics), `bill_stack`, `settings`
+* `lib/l10n` – ARB files (`en`, `vi`) and generated `AppLocalizations` (run `flutter gen-l10n` after editing ARBs)
 
-## Deploy the web demo (GitHub Pages)
+Features read data exclusively through `ReceiptRepository`. Dependencies are wired in `lib/main.dart` and exposed via `AppScope`. Platform-specific implementations (OCR engine, thumbnail storage, database factory) are resolved at compile time in `lib/core/platform/`.
 
-1. Repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-2. Push to `main`; `.github/workflows/deploy_web.yml` analyzes, tests, builds and publishes.
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-The web database needs `web/sqlite3.wasm` (committed). To regenerate it: `dart run sqflite_common_ffi_web:setup` (then delete the generated `sqflite_sw.js`, the app uses the no-worker factory).
+## Getting Started
 
-Regenerate icons / sample receipts with `python3 tool/generate_web_icons.py` and `python3 tool/generate_sample_receipts.py` (Pillow).
+### Prerequisites
+
+* Flutter SDK & Dart
+* Android `minSdk` 24+ / iOS 15.5+ (for Google ML Kit)
+* Python 3 + Pillow (optional, for regenerating icons/sample receipts)
+
+### Installation
+
+1. Clone the repository
+   ```sh
+   git clone https://github.com/khgngx/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter.git
+   cd OCR-Expense-Tracker--Flutter-MLKit-CustomPainter
+   ```
+2. Install Flutter dependencies
+   ```sh
+   flutter pub get
+   ```
+3. Run tests
+   ```sh
+   flutter test
+   ```
+4. Launch the app
+   ```sh
+   flutter run -d chrome        # Web / PWA
+   flutter run                  # iOS / Android device (camera required for live scan)
+   ```
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Usage
+
+* **Onboarding & Home:** View monthly spending vs. last month, budget progress, quick actions (**Scan**, **Import**, **Add**, **Demo**), and recent transactions.
+* **No receipt on hand?** Tap **Demo** to populate sample data, or use **Scan → Samples** to run OCR + parsing on a bundled sample receipt.
+* **Scan / Import / Add:** Capture via webcam or device camera, import any receipt photo, or enter an expense manually.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Deploy
+
+### GitHub Pages (Web Demo)
+
+1. Go to **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. Push to `main`; `.github/workflows/deploy_web.yml` analyzes, tests, builds, and publishes to `https://khgngx.github.io/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter/`.
+
+* The web database requires `web/sqlite3.wasm` (committed). To regenerate it: `dart run sqflite_common_ffi_web:setup` (then delete the generated `sqflite_sw.js`, as the app uses the no-worker factory).
+* Regenerate icons or sample receipts with `python3 tool/generate_web_icons.py` and `python3 tool/generate_sample_receipts.py`.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Roadmap
+
+- [x] On-device OCR (Google ML Kit) & Web OCR (Tesseract.js WASM)
+- [x] Regex heuristic receipt parser & review editor
+- [x] Pure `CustomPainter` donut & trend charts
+- [x] Interactive daily bill stack & EN/VI localization
+- [x] GitHub Actions CI & GitHub Pages web deployment
+
+See the [open issues](https://github.com/khgngx/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter/issues) for a full list of proposed features and known issues.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Contributing
+
+Contributions are welcome! If you have a suggestion that would make this better, please fork the repo and create a pull request.
+
+1. Fork the Project
+2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the Branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+### Top contributors:
+
+<a href="https://github.com/khgngx/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=khgngx/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter" alt="contrib.rocks image" />
+</a>
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## License
+
+No explicit license file is currently included in this repository. Contact the author for usage permissions.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Contact
+
+Nguyen Van Khang - [@khgngx](https://github.com/khgngx)
+
+Project Link: [https://github.com/khgngx/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter](https://github.com/khgngx/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Acknowledgments
+
+* [Google ML Kit Text Recognition](https://developers.google.com/ml-kit/vision/text-recognition)
+* [Tesseract.js](https://tesseract.projectnaptha.com/)
+* [Best-README-Template](https://github.com/othneildrew/Best-README-Template)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+[contributors-shield]: https://img.shields.io/github/contributors/khgngx/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter.svg?style=for-the-badge
+[contributors-url]: https://github.com/khgngx/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/khgngx/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter.svg?style=for-the-badge
+[forks-url]: https://github.com/khgngx/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter/network/members
+[stars-shield]: https://img.shields.io/github/stars/khgngx/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter.svg?style=for-the-badge
+[stars-url]: https://github.com/khgngx/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter/stargazers
+[issues-shield]: https://img.shields.io/github/issues/khgngx/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter.svg?style=for-the-badge
+[issues-url]: https://github.com/khgngx/OCR-Expense-Tracker--Flutter-MLKit-CustomPainter/issues
+[Flutter-shield]: https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white
+[Flutter-url]: https://flutter.dev/
+[Dart-shield]: https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white
+[Dart-url]: https://dart.dev/
+[SQLite-shield]: https://img.shields.io/badge/SQLite-07405E?style=for-the-badge&logo=sqlite&logoColor=white
+[SQLite-url]: https://www.sqlite.org/
+[MLKit-shield]: https://img.shields.io/badge/Google_ML_Kit-4285F4?style=for-the-badge&logo=google&logoColor=white
+[MLKit-url]: https://developers.google.com/ml-kit
+[Tesseract-shield]: https://img.shields.io/badge/Tesseract.js-333333?style=for-the-badge&logo=webassembly&logoColor=white
+[Tesseract-url]: https://tesseract.projectnaptha.com/
