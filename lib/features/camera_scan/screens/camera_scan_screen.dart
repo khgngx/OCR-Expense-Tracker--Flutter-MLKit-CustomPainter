@@ -41,8 +41,12 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
   }
 
   Future<void> _initCamera() async {
+    CameraController? controller;
     try {
       final cameras = await availableCameras();
+      if (!mounted) {
+        return;
+      }
       if (cameras.isEmpty) {
         setState(() => _noCamera = true);
         return;
@@ -51,14 +55,18 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
         (c) => c.lensDirection == CameraLensDirection.back,
         orElse: () => cameras.first,
       );
-      final controller = CameraController(
+      controller = CameraController(
         back,
         ResolutionPreset.high,
         enableAudio: false,
       );
       await controller.initialize();
       if (!kIsWeb) {
-        await controller.setFlashMode(FlashMode.off);
+        try {
+          await controller.setFlashMode(FlashMode.off);
+        } on CameraException {
+          // Devices without a flash unit can still preview and capture.
+        }
       }
       if (!mounted) {
         await controller.dispose();
@@ -66,6 +74,7 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
       }
       setState(() => _controller = controller);
     } on CameraException catch (e) {
+      await controller?.dispose();
       if (mounted) {
         setState(() => _cameraErrorCode = e.code);
       }
@@ -101,12 +110,27 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
     if (controller == null || _processing) {
       return;
     }
+    setState(() => _processing = true);
+    var handedOff = false;
     try {
       final shot = await controller.takePicture();
-      await _process(await shot.readAsBytes(), crop: _crop);
+      final bytes = await shot.readAsBytes();
+      if (!mounted) {
+        return;
+      }
+      handedOff = true;
+      await _process(bytes, crop: _crop);
     } on CameraException catch (e) {
       if (mounted) {
         _toast(AppLocalizations.of(context).captureFailed(e.code));
+      }
+    } catch (e) {
+      if (mounted) {
+        _toast(AppLocalizations.of(context).scanFailed('$e'));
+      }
+    } finally {
+      if (!handedOff && mounted) {
+        setState(() => _processing = false);
       }
     }
   }
@@ -116,12 +140,15 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
       return;
     }
     final raw = await pickReceiptImage();
-    if (raw != null) {
+    if (raw != null && mounted) {
       await _process(raw);
     }
   }
 
   Future<void> _pickSample() async {
+    if (_processing) {
+      return;
+    }
     final l10n = AppLocalizations.of(context);
     final sample = await showModalBottomSheet<SampleReceipt>(
       context: context,
@@ -143,16 +170,21 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
         ),
       ),
     );
-    if (sample == null) {
+    if (sample == null || !mounted) {
       return;
     }
     final data = await rootBundle.load(sample.assetPath);
+    if (!mounted) {
+      return;
+    }
     await _process(data.buffer.asUint8List());
   }
 
   /// Runs OCR + parsing on [raw] and opens the review screen.
   Future<void> _process(Uint8List raw, {Rect? crop}) async {
-    setState(() => _processing = true);
+    if (!_processing) {
+      setState(() => _processing = true);
+    }
     final deps = AppScope.of(context);
     final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
@@ -173,7 +205,7 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
           ),
         ),
       );
-    } on Exception catch (e) {
+    } catch (e) {
       if (mounted) {
         _toast(l10n.scanFailed('$e'));
       }
@@ -187,7 +219,8 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
   Widget _preview(CameraController controller) {
     // Mobile cameras report the sensor's landscape ratio; the preview is
     // shown upright, so invert it there. Web reports the video ratio as is.
-    final ratio = controller.value.aspectRatio;
+    final rawRatio = controller.value.aspectRatio;
+    final ratio = rawRatio.isFinite && rawRatio > 0 ? rawRatio : 4 / 3;
     return Center(
       child: AspectRatio(
         aspectRatio: kIsWeb ? ratio : 1 / ratio,

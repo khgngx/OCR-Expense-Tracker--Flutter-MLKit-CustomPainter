@@ -19,47 +19,63 @@ Future<void> importReceiptFlow(BuildContext context) async {
     return;
   }
 
+  BuildContext? dialogContext;
   showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => PopScope(
-      canPop: false,
-      child: AlertDialog(
-        content: Row(
-          children: [
-            const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(strokeWidth: 3),
-            ),
-            const SizedBox(width: 16),
-            Flexible(child: Text(l10n.readingReceipt)),
-          ],
+    builder: (ctx) {
+      dialogContext = ctx;
+      return PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(
+            children: [
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 3),
+              ),
+              const SizedBox(width: 16),
+              Flexible(child: Text(l10n.readingReceipt)),
+            ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 
   ScanResult? result;
   Object? failure;
   try {
     result = await scanReceipt(deps, raw);
-  } on Exception catch (e) {
+  } catch (e) {
     failure = e;
+  } finally {
+    final ctx = dialogContext;
+    if (ctx != null && ctx.mounted) {
+      Navigator.of(ctx).pop();
+    } else if (navigator.mounted && navigator.canPop()) {
+      navigator.pop();
+    }
   }
-  navigator.pop(); // close the progress dialog
+
   if (failure != null) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(l10n.scanFailed('$failure'))),
-    );
+    if (messenger.mounted) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.scanFailed('$failure'))),
+      );
+    }
   } else if (result == null) {
-    messenger.showSnackBar(SnackBar(content: Text(l10n.noTextFound)));
-  } else {
+    if (messenger.mounted) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.noTextFound)));
+    }
+  } else if (navigator.mounted) {
+    final scanned = result;
     await navigator.push(
       MaterialPageRoute<void>(
         builder: (_) => ReviewScreen.fromScan(
-          parsed: result!.parsed,
-          imageBytes: result.image,
+          parsed: scanned.parsed,
+          imageBytes: scanned.image,
         ),
       ),
     );
