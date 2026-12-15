@@ -26,11 +26,27 @@ class _DraggableBillCardState extends State<DraggableBillCard>
   static const double _flingVelocity = 700;
 
   late final AnimationController _controller = AnimationController(vsync: this);
+  CurvedAnimation? _curved;
   Animation<Offset>? _animation;
   Offset _offset = Offset.zero;
 
   @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onTick);
+  }
+
+  void _onTick() {
+    final animation = _animation;
+    if (animation != null) {
+      setState(() => _offset = animation.value);
+    }
+  }
+
+  @override
   void dispose() {
+    _controller.removeListener(_onTick);
+    _curved?.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -41,14 +57,26 @@ class _DraggableBillCardState extends State<DraggableBillCard>
     Curve curve, {
     VoidCallback? onDone,
   }) {
-    _animation = Tween(begin: _offset, end: target).animate(
-      CurvedAnimation(parent: _controller, curve: curve),
-    )..addListener(() => setState(() => _offset = _animation!.value));
+    _curved?.dispose();
+    final curved = CurvedAnimation(parent: _controller, curve: curve);
+    _curved = curved;
+    _animation = Tween(begin: _offset, end: target).animate(curved);
     _controller
       ..duration = duration
-      ..forward(from: 0).whenComplete(() {
+      ..forward(from: 0).then((_) {
         if (mounted) onDone?.call();
       });
+  }
+
+  void _springBack() {
+    if (_offset == Offset.zero) {
+      return;
+    }
+    _animateTo(
+      Offset.zero,
+      const Duration(milliseconds: 300),
+      Curves.elasticOut,
+    );
   }
 
   void _onDragEnd(DragEndDetails details) {
@@ -68,11 +96,7 @@ class _DraggableBillCardState extends State<DraggableBillCard>
         },
       );
     } else {
-      _animateTo(
-        Offset.zero,
-        const Duration(milliseconds: 300),
-        Curves.elasticOut,
-      );
+      _springBack();
     }
   }
 
@@ -81,6 +105,7 @@ class _DraggableBillCardState extends State<DraggableBillCard>
     onPanStart: (_) => _controller.stop(),
     onPanUpdate: (d) => setState(() => _offset += d.delta),
     onPanEnd: _onDragEnd,
+    onPanCancel: _springBack,
     child: Transform.translate(
       offset: _offset,
       child: Transform.rotate(

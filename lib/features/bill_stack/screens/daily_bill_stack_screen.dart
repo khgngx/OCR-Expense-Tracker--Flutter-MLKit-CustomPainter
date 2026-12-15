@@ -37,7 +37,7 @@ class _DailyBillStackScreenState extends State<DailyBillStackScreen>
         _error = null;
       });
     } on Exception catch (e) {
-      if (mounted) {
+      if (mounted && day == _day) {
         setState(() => _error = e);
       }
     }
@@ -52,13 +52,18 @@ class _DailyBillStackScreenState extends State<DailyBillStackScreen>
   }
 
   Future<void> _pickDay() async {
+    final firstDate = DateTime(2000);
+    final lastDate = DateTime.now();
+    final initialDate = _day.isBefore(firstDate)
+        ? firstDate
+        : (_day.isAfter(lastDate) ? lastDate : _day);
     final picked = await showDatePicker(
       context: context,
-      initialDate: _day,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       _goTo(picked);
     }
   }
