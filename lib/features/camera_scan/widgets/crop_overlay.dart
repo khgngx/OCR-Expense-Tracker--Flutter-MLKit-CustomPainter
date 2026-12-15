@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../painters/crop_overlay_painter.dart';
@@ -31,33 +33,35 @@ class _CropOverlayState extends State<CropOverlay> {
   }
 
   Rect _apply(Rect r, Offset delta, Size size) {
+    if (size.width <= 0 || size.height <= 0) {
+      return r;
+    }
     final dx = delta.dx / size.width;
     final dy = delta.dy / size.height;
-    double l = r.left, t = r.top, rt = r.right, b = r.bottom;
+    var l = r.left;
+    var t = r.top;
+    var rt = r.right;
+    var b = r.bottom;
     switch (_mode) {
       case _Drag.move:
-        final mx = (l + dx).clamp(0.0, 1.0 - r.width);
-        final my = (t + dy).clamp(0.0, 1.0 - r.height);
+        final mx = (l + dx).clamp(0.0, math.max(0.0, 1.0 - r.width));
+        final my = (t + dy).clamp(0.0, math.max(0.0, 1.0 - r.height));
         return Rect.fromLTWH(mx, my, r.width, r.height);
       case _Drag.topLeft:
-        l += dx;
-        t += dy;
+        l = (l + dx).clamp(0.0, math.max(0.0, rt - _minFraction));
+        t = (t + dy).clamp(0.0, math.max(0.0, b - _minFraction));
       case _Drag.topRight:
-        rt += dx;
-        t += dy;
+        rt = (rt + dx).clamp(math.min(1.0, l + _minFraction), 1.0);
+        t = (t + dy).clamp(0.0, math.max(0.0, b - _minFraction));
       case _Drag.bottomLeft:
-        l += dx;
-        b += dy;
+        l = (l + dx).clamp(0.0, math.max(0.0, rt - _minFraction));
+        b = (b + dy).clamp(math.min(1.0, t + _minFraction), 1.0);
       case _Drag.bottomRight:
-        rt += dx;
-        b += dy;
+        rt = (rt + dx).clamp(math.min(1.0, l + _minFraction), 1.0);
+        b = (b + dy).clamp(math.min(1.0, t + _minFraction), 1.0);
       case _Drag.none:
         return r;
     }
-    l = l.clamp(0.0, rt - _minFraction);
-    t = t.clamp(0.0, b - _minFraction);
-    rt = rt.clamp(l + _minFraction, 1.0);
-    b = b.clamp(t + _minFraction, 1.0);
     return Rect.fromLTRB(l, t, rt, b);
   }
 
@@ -74,9 +78,13 @@ class _CropOverlayState extends State<CropOverlay> {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onPanStart: (d) => _mode = _hitTest(d.localPosition, pixelRect),
-        onPanUpdate: (d) =>
-            widget.onChanged(_apply(widget.rect, d.delta, size)),
+        onPanUpdate: (d) {
+          if (_mode != _Drag.none) {
+            widget.onChanged(_apply(widget.rect, d.delta, size));
+          }
+        },
         onPanEnd: (_) => _mode = _Drag.none,
+        onPanCancel: () => _mode = _Drag.none,
         child: CustomPaint(
           size: size,
           painter: CropOverlayPainter(
