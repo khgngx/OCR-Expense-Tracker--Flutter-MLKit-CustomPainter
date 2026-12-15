@@ -30,22 +30,32 @@ class PieChartPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final diameter = math.min(size.width, size.height);
+    if (diameter <= 0) {
+      return;
+    }
     final outer = diameter / 2;
     final stroke = outer * (1 - holeFraction);
     final center = size.center(Offset.zero);
-    final rect = Rect.fromCircle(center: center, radius: outer - stroke / 2);
+    final midRadius = outer - stroke / 2;
+    if (midRadius <= 0 || stroke <= 0) {
+      return;
+    }
+    final rect = Rect.fromCircle(center: center, radius: midRadius);
     final ring = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..strokeCap = roundedCaps ? StrokeCap.round : StrokeCap.butt;
 
-    final total = slices.fold<double>(0, (sum, s) => sum + s.value);
+    final positive = [
+      for (final s in slices)
+        if (s.value.isFinite && s.value > 0) s,
+    ];
+    final total = positive.fold<double>(0, (sum, s) => sum + s.value);
     if (total <= 0) {
       canvas.drawArc(rect, 0, math.pi * 2, false, ring..color = emptyColor);
       return;
     }
 
-    final midRadius = outer - stroke / 2;
     // With round caps each end sticks out by half the stroke, so the arc is
     // shortened by that much (plus a hairline gap) to keep neighbors apart.
     final capPad = roundedCaps ? (stroke / 2) / midRadius : 0.0;
@@ -53,11 +63,11 @@ class PieChartPainter extends CustomPainter {
     var start = -math.pi / 2;
     final fullSweep = math.pi * 2 * progress.clamp(0.0, 1.0);
     var drawn = 0.0;
-    for (final s in slices.where((s) => s.value > 0)) {
+    for (final s in positive) {
       final sweep = s.value / total * math.pi * 2;
       final visible = math.min(sweep, math.max(0.0, fullSweep - drawn));
       if (visible > 0) {
-        final pad = slices.length > 1 ? capPad + gap / 2 : 0.0;
+        final pad = positive.length > 1 ? capPad + gap / 2 : 0.0;
         final length = math.max(visible - 2 * pad, roundedCaps ? 0.001 : 0.0);
         canvas.drawArc(
           rect,

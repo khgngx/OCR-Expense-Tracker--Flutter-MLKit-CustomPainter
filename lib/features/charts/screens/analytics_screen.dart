@@ -64,7 +64,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
         _error = null;
       });
     } on Exception catch (e) {
-      if (mounted) {
+      if (mounted && month == _month) {
         setState(() => _error = e);
       }
     }
@@ -83,13 +83,18 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
   }
 
   Future<void> _pickFromCalendar() async {
+    final firstDate = DateTime(2000);
+    final lastDate = DateTime.now();
+    final initialDate = _month.isBefore(firstDate)
+        ? firstDate
+        : (_month.isAfter(lastDate) ? lastDate : _month);
     final picked = await showDatePicker(
       context: context,
-      initialDate: _month,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       _setMonth(picked);
     }
   }

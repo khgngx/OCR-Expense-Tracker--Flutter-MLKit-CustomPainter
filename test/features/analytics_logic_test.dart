@@ -65,6 +65,8 @@ void main() {
         expect(niceAxisMax(1501), 3000);
         expect(niceAxisMax(0), 3);
         expect(niceAxisMax(-5), 3);
+        expect(niceAxisMax(double.nan), 3);
+        expect(niceAxisMax(double.infinity), 3);
       },
     );
 
@@ -93,19 +95,25 @@ void main() {
         const PieSlice(value: 99, color: Colors.red),
       ],
       [
+        const PieSlice(value: 1, color: Colors.green),
+        const PieSlice(value: 0, color: Colors.grey),
+      ],
+      [
         for (var i = 0; i < 5; i++)
           PieSlice(value: 1.0 + i, color: Colors.primaries[i]),
       ],
     ]) {
-      expect(
-        () => PieChartPainter(
-          slices: slices,
-          emptyColor: Colors.grey,
-          roundedCaps: true,
-          holeFraction: 0.68,
-        ).paint(canvas, const Size(172, 172)),
-        returnsNormally,
-      );
+      for (final size in [const Size(172, 172), Size.zero]) {
+        expect(
+          () => PieChartPainter(
+            slices: slices,
+            emptyColor: Colors.grey,
+            roundedCaps: true,
+            holeFraction: 0.68,
+          ).paint(canvas, size),
+          returnsNormally,
+        );
+      }
     }
   });
 }

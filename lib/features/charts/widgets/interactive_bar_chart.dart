@@ -9,7 +9,7 @@ import '../painters/bar_chart_painter.dart';
 /// "Nice" top of a 3-row axis for [maxValue]: 0, s, 2s, 3s with s in {1, 2, 2.5, 5}·10^k.
 /// A zero or negative [maxValue] gives a small default so the axis never collapses.
 double niceAxisMax(double maxValue) {
-  if (maxValue <= 0) {
+  if (!maxValue.isFinite || maxValue <= 0) {
     return 3;
   }
   final raw = maxValue / 3;
@@ -62,6 +62,9 @@ class _InteractiveBarChartState extends State<InteractiveBarChart> {
       return;
     }
     final chartWidth = width - _axisWidth;
+    if (chartWidth <= 0) {
+      return;
+    }
     final index = (local.dx / (chartWidth / widget.bars.length)).floor();
     setState(() => _selected = index.clamp(0, widget.bars.length - 1));
   }
