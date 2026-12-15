@@ -10,7 +10,12 @@ String relativeDayLabel(
 }) {
   final today = DateFormatter.startOfDay(now ?? DateTime.now());
   final day = DateFormatter.startOfDay(date);
-  final diff = today.difference(day).inDays;
+  // Compare calendar dates in UTC so 23-hour DST days still differ by 1 day.
+  final diff = DateTime.utc(
+    today.year,
+    today.month,
+    today.day,
+  ).difference(DateTime.utc(day.year, day.month, day.day)).inDays;
   if (diff == 0) {
     return l10n.today;
   }

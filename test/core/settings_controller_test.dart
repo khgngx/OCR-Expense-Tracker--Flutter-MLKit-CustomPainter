@@ -64,6 +64,16 @@ void main() {
       SettingsController(await SharedPreferences.getInstance()).hasBudget,
       isFalse,
     );
+    await s.setMonthlyBudget(double.infinity);
+    expect(s.hasBudget, isFalse);
+    await s.setMonthlyBudget(double.nan);
+    expect(s.hasBudget, isFalse);
+  });
+
+  test('setLocale normalizes unsupported locales to English', () async {
+    final s = await _make({'locale': 'vi'});
+    await s.setLocale(const Locale('fr'));
+    expect(s.locale.languageCode, 'en');
   });
 
   test('onboarding flag persists', () async {

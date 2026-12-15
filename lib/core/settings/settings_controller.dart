@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class SettingsController extends ChangeNotifier {
   SettingsController(this._prefs, {Locale? systemLocale})
     : _locale = _readLocale(_prefs, systemLocale),
-      _budget = _prefs.getDouble(_budgetKey) ?? 0,
+      _budget = _readBudget(_prefs),
       _onboardingDone = _prefs.getBool(_onboardingKey) ?? false;
 
   static const String _localeKey = 'locale';
@@ -27,6 +27,11 @@ class SettingsController extends ChangeNotifier {
   bool get hasBudget => _budget > 0;
   bool get onboardingDone => _onboardingDone;
 
+  static double _readBudget(SharedPreferences prefs) {
+    final saved = prefs.getDouble(_budgetKey);
+    return saved != null && saved.isFinite && saved > 0 ? saved : 0;
+  }
+
   static Locale _readLocale(SharedPreferences prefs, Locale? system) {
     final saved = prefs.getString(_localeKey);
     final code = saved ?? system?.languageCode;
@@ -34,10 +39,11 @@ class SettingsController extends ChangeNotifier {
   }
 
   Future<void> setLocale(Locale locale) async {
-    if (locale.languageCode == _locale.languageCode) {
+    final normalized = locale.languageCode == 'vi' ? 'vi' : 'en';
+    if (normalized == _locale.languageCode) {
       return;
     }
-    _locale = Locale(locale.languageCode);
+    _locale = Locale(normalized);
     notifyListeners();
     await _prefs.setString(_localeKey, _locale.languageCode);
   }
@@ -45,9 +51,13 @@ class SettingsController extends ChangeNotifier {
   Future<void> toggleLocale() =>
       setLocale(Locale(_locale.languageCode == 'vi' ? 'en' : 'vi'));
 
-  /// A non-positive [amount] clears the budget.
+  /// A non-positive or non-finite [amount] clears the budget.
   Future<void> setMonthlyBudget(double amount) async {
-    _budget = amount > 0 ? amount : 0;
+    final normalized = amount.isFinite && amount > 0 ? amount : 0.0;
+    if (normalized == _budget) {
+      return;
+    }
+    _budget = normalized;
     notifyListeners();
     if (_budget > 0) {
       await _prefs.setDouble(_budgetKey, _budget);

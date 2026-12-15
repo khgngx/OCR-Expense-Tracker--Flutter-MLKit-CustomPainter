@@ -20,7 +20,9 @@ class ResponsiveFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final canToggle = media.size.width >= Breakpoints.toggleAvailable;
-    if (!canToggle || ViewModeScope.of(context).mode == ViewMode.desktop) {
+    if (!canToggle ||
+        media.size.height <= 64 ||
+        ViewModeScope.of(context).mode == ViewMode.desktop) {
       return child;
     }
 
