@@ -99,6 +99,26 @@ Item A 20.000
       expect(r.merchantName, isNull);
       expect(r.total, isNull);
     });
+
+    test('does not roll over dates on invalid OCR hours or minutes', () {
+      expect(parser('Shop\n18/05/2026 48:75').dateTime, DateTime(2026, 5, 18));
+      expect(parser('Shop\n0000-01-01').dateTime, isNull);
+    });
+
+    test('skips ISO date headers when detecting merchant name', () {
+      final r = parser('Invoice Date: 2026-05-18\nSaigon Kitchen\nTổng 50.000');
+      expect(r.merchantName, 'Saigon Kitchen');
+    });
+
+    test('handles Unicode length expansion in receipt number lines', () {
+      final r = parser('Shop\n\u0130stanbul Bill No: INV-4201\nTotal 50,000');
+      expect(r.receiptNumber?.toUpperCase(), 'INV-4201');
+    });
+
+    test('never parses zero as a line-item quantity', () {
+      final r = parser('Shop\nCoke 0x 15.000');
+      expect(r.lineItems.single.quantity, 1);
+    });
   });
 
   group('CurrencyFormatter', () {

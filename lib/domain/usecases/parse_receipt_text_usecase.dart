@@ -160,6 +160,7 @@ class ParseReceiptTextUsecase {
       if (letters >= 3 &&
           letters > digits &&
           !_dateDmy.hasMatch(line) &&
+          !_dateYmd.hasMatch(line) &&
           !_receiptNoKeyword.hasMatch(_fold(line))) {
         return line;
       }
@@ -205,17 +206,26 @@ class ParseReceiptTextUsecase {
 
   /// Rejects impossible dates (e.g. month 13) instead of letting DateTime roll over.
   DateTime? _build(int y, int m, int d, String? hh, String? mm) {
-    if (m < 1 || m > 12 || d < 1 || d > 31) {
+    if (y < 1970 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) {
       return null;
     }
+    final parsedHour = int.tryParse(hh ?? '');
+    final parsedMinute = int.tryParse(mm ?? '');
+    final validTime =
+        parsedHour != null &&
+        parsedMinute != null &&
+        parsedHour >= 0 &&
+        parsedHour <= 23 &&
+        parsedMinute >= 0 &&
+        parsedMinute <= 59;
     final dt = DateTime(
       y,
       m,
       d,
-      int.tryParse(hh ?? '') ?? 0,
-      int.tryParse(mm ?? '') ?? 0,
+      validTime ? parsedHour : 0,
+      validTime ? parsedMinute : 0,
     );
-    return dt.month == m ? dt : null;
+    return dt.year == y && dt.month == m && dt.day == d ? dt : null;
   }
 
   double? _total(List<String> folded) {
@@ -260,9 +270,16 @@ class ParseReceiptTextUsecase {
     for (var i = 0; i < lines.length; i++) {
       final m = _receiptNoKeyword.firstMatch(folded[i]);
       if (m != null) {
-        // The id is the pattern's trailing group, and folding keeps indices
-        // aligned, so slice it back out of the original-cased line.
-        return lines[i].substring(m.end - m.group(1)!.length, m.end);
+        final token = m.group(1)!;
+        final start = m.end - token.length;
+        // Slice back out of the original-cased line when folding kept UTF-16
+        // indices aligned; fall back to the folded match otherwise (e.g. İ -> i̇).
+        if (lines[i].length == folded[i].length &&
+            start >= 0 &&
+            m.end <= lines[i].length) {
+          return lines[i].substring(start, m.end);
+        }
+        return token;
       }
     }
     return null;
@@ -302,7 +319,10 @@ class ParseReceiptTextUsecase {
       }
       final qty =
           int.tryParse(
-            RegExp(r'(\d{1,2})\s*[xX*]').firstMatch(lines[i])?.group(1) ?? '',
+            RegExp(r'(?<!\d)([1-9]\d?)\s*[xX*]')
+                    .firstMatch(lines[i])
+                    ?.group(1) ??
+                '',
           ) ??
           1;
       items.add(
