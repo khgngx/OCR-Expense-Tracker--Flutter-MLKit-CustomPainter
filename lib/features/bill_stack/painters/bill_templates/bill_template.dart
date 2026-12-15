@@ -62,6 +62,9 @@ abstract class BillTemplate {
     required double width,
     TextAlign align = TextAlign.left,
   }) {
+    if (width <= 0) {
+      return 0;
+    }
     final painter = TextPainter(
       text: TextSpan(text: value, style: style),
       textAlign: align,
@@ -82,6 +85,9 @@ abstract class BillTemplate {
     double gap = 3,
   }) {
     final length = (b - a).distance;
+    if (length <= 0) {
+      return;
+    }
     final dir = (b - a) / length;
     for (double d = 0; d < length; d += dash + gap) {
       canvas.drawLine(
@@ -106,8 +112,8 @@ abstract class BillTemplate {
     var y = top;
     final width = right - left;
     final list = receipt.lineItems;
-    if (list == null || list.isEmpty) return y;
-    final rowHeight = style.fontSize! * 1.3 + rowGap;
+    if (width <= 0 || list == null || list.isEmpty) return y;
+    final rowHeight = (style.fontSize ?? 12) * 1.3 + rowGap;
     for (var i = 0; i < list.length; i++) {
       if (y + rowHeight > maxY) {
         if (i < list.length) {

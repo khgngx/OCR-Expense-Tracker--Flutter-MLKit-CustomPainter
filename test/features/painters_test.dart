@@ -50,6 +50,20 @@ void main() {
     },
   );
 
+  test('every bill template handles empty receipt id and zero size', () {
+    for (final t in TemplateRegistry.templates) {
+      for (final size in [const Size(280, 430), Size.zero]) {
+        final recorder = PictureRecorder();
+        expect(
+          () => t.paint(Canvas(recorder), size, _receipt('', items: false)),
+          returnsNormally,
+          reason: '${t.name} @ $size',
+        );
+        recorder.endRecording();
+      }
+    }
+  });
+
   test('template registry is stable per seed and covers all templates', () {
     expect(TemplateRegistry.pick('same'), TemplateRegistry.pick('same'));
     final picked = {

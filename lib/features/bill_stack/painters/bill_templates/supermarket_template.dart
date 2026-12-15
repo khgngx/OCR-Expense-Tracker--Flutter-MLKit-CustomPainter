@@ -135,6 +135,9 @@ class SupermarketTemplate extends BillTemplate {
 
   /// Decorative barcode whose bars are derived from [seed], so it is stable per bill.
   void _barcode(Canvas canvas, Rect rect, String seed, Color color) {
+    if (seed.isEmpty || rect.width <= 0 || rect.height <= 0) {
+      return;
+    }
     final paint = Paint()..color = color;
     var x = rect.left;
     var i = 0;
