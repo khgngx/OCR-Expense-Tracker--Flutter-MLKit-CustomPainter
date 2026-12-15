@@ -86,11 +86,16 @@ class _ReviewScreenState extends State<ReviewScreen> {
   }
 
   Future<void> _pickDate() async {
+    final firstDate = DateTime(2000);
+    final lastDate = DateTime.now().add(const Duration(days: 1));
+    final initialDate = _dateTime.isBefore(firstDate)
+        ? firstDate
+        : (_dateTime.isAfter(lastDate) ? lastDate : _dateTime);
     final date = await showDatePicker(
       context: context,
-      initialDate: _dateTime,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now().add(const Duration(days: 1)),
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
     );
     if (date == null || !mounted) {
       return;
@@ -124,13 +129,15 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final name = _merchant.text.trim();
+    String? createdThumbnail;
     try {
       final existing = widget.existing;
       final id = existing?.id ?? const Uuid().v4();
       var thumbnail = existing?.thumbnailPath;
       final image = widget.imageBytes;
       if (image != null) {
-        thumbnail = await deps.imageStorage.saveThumbnail(id, image);
+        createdThumbnail = await deps.imageStorage.saveThumbnail(id, image);
+        thumbnail = createdThumbnail;
       }
 
       final number = _number.text.trim();
@@ -147,10 +154,23 @@ class _ReviewScreenState extends State<ReviewScreen> {
           createdAt: existing?.createdAt ?? DateTime.now(),
         ),
       );
-      navigator.popUntil((route) => route.isFirst);
-      messenger.showSnackBar(SnackBar(content: Text(l10n.savedItem(name))));
-    } on Exception catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.saveFailed('$e'))));
+      if (navigator.mounted) {
+        if (_isScan) {
+          navigator.popUntil((route) => route.isFirst);
+        } else {
+          navigator.pop();
+        }
+      }
+      if (messenger.mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.savedItem(name))));
+      }
+    } catch (e) {
+      if (createdThumbnail != null) {
+        await deps.imageStorage.delete(createdThumbnail).catchError((_) {});
+      }
+      if (messenger.mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.saveFailed('$e'))));
+      }
       if (mounted) {
         setState(() => _saving = false);
       }
