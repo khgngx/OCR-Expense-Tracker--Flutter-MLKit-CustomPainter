@@ -30,14 +30,20 @@ class SqliteReceiptRepository implements ReceiptRepository {
   @override
   Future<void> save(Receipt receipt) async {
     await _dao.upsert(receipt);
-    _changes.add(null);
+    if (!_changes.isClosed) {
+      _changes.add(null);
+    }
   }
 
   @override
   Future<void> delete(String id) async {
     await _dao.delete(id);
-    _changes.add(null);
+    if (!_changes.isClosed) {
+      _changes.add(null);
+    }
   }
+
+  Future<void> dispose() => _changes.close();
 
   @override
   Future<Receipt?> getById(String id) => _dao.getById(id);

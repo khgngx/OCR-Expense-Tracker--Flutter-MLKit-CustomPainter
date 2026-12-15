@@ -39,7 +39,10 @@ void main() {
     repo = SqliteReceiptRepository(ReceiptDao(db.db));
   });
 
-  tearDown(() => db.close());
+  tearDown(() async {
+    await repo.dispose();
+    await db.close();
+  });
 
   test('round-trips all fields including line items', () async {
     final r = _receipt('a', DateTime(2025, 3, 12, 9), 50000).copyWith(
@@ -82,6 +85,14 @@ void main() {
       expect(await repo.getById(saved.id), isNotNull);
       expect(
         () => saver(_receipt('', DateTime(2025, 1, 1), -1)),
+        throwsArgumentError,
+      );
+      expect(
+        () => saver(_receipt('', DateTime(2025, 1, 1), double.nan)),
+        throwsArgumentError,
+      );
+      expect(
+        () => saver(_receipt('', DateTime(2025, 1, 1), double.infinity)),
         throwsArgumentError,
       );
     },

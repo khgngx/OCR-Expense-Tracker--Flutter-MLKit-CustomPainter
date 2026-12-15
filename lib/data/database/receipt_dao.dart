@@ -109,26 +109,35 @@ class ReceiptDao {
     'created_at': r.createdAt.millisecondsSinceEpoch,
   };
 
-  Receipt _fromRow(Map<String, Object?> row) {
-    final rawItems = row['line_items'] as String?;
-    return Receipt(
-      id: row['id']! as String,
-      merchantName: row['merchant_name']! as String,
-      dateTime: DateTime.fromMillisecondsSinceEpoch(row['date_time']! as int),
-      total: (row['total']! as num).toDouble(),
-      category: Category.fromName(row['category'] as String?),
-      lineItems: rawItems == null
-          ? null
-          : (jsonDecode(rawItems) as List<dynamic>)
-                .map(
-                  (e) => ReceiptLineItem.fromJson(
-                    Map<String, Object?>.from(e as Map),
-                  ),
-                )
-                .toList(),
-      thumbnailPath: row['thumbnail_path'] as String?,
-      receiptNumber: row['receipt_number'] as String?,
-      createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at']! as int),
-    );
+  Receipt _fromRow(Map<String, Object?> row) => Receipt(
+    id: row['id']! as String,
+    merchantName: row['merchant_name']! as String,
+    dateTime: DateTime.fromMillisecondsSinceEpoch(row['date_time']! as int),
+    total: (row['total']! as num).toDouble(),
+    category: Category.fromName(row['category'] as String?),
+    lineItems: _decodeLineItems(row['line_items'] as String?),
+    thumbnailPath: row['thumbnail_path'] as String?,
+    receiptNumber: row['receipt_number'] as String?,
+    createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at']! as int),
+  );
+
+  List<ReceiptLineItem>? _decodeLineItems(String? rawItems) {
+    if (rawItems == null || rawItems.isEmpty) {
+      return null;
+    }
+    try {
+      final decoded = jsonDecode(rawItems);
+      if (decoded is! List) {
+        return null;
+      }
+      return decoded
+          .whereType<Map>()
+          .map((e) => ReceiptLineItem.fromJson(Map<String, Object?>.from(e)))
+          .toList();
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
+    }
   }
 }

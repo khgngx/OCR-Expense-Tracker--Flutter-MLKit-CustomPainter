@@ -19,28 +19,36 @@ class FileImageStorageService implements ImageStorageService {
 
   @override
   Future<String> saveThumbnail(String receiptId, Uint8List imageBytes) async {
-    final file = File(p.join((await _dir()).path, '$receiptId.jpg'));
+    final safeId = p.basename(receiptId);
+    if (safeId.isEmpty || safeId == '.' || safeId == '..') {
+      throw ArgumentError.value(receiptId, 'receiptId', 'invalid file id');
+    }
+    final file = File(p.join((await _dir()).path, '$safeId.jpg'));
     await file.writeAsBytes(makeThumbnailBytes(imageBytes));
     return file.path;
   }
 
   @override
   Future<Uint8List?> load(String? reference) async {
-    if (reference == null) {
+    if (reference == null || reference.isEmpty) {
       return null;
     }
-    final file = File(reference);
-    return await file.exists() ? file.readAsBytes() : null;
+    try {
+      return await File(reference).readAsBytes();
+    } on FileSystemException {
+      return null;
+    }
   }
 
   @override
   Future<void> delete(String? reference) async {
-    if (reference == null) {
+    if (reference == null || reference.isEmpty) {
       return;
     }
-    final file = File(reference);
-    if (await file.exists()) {
-      await file.delete();
+    try {
+      await File(reference).delete();
+    } on FileSystemException {
+      // Already deleted or unreadable; ignore.
     }
   }
 }

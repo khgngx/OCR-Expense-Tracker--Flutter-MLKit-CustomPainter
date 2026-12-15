@@ -16,6 +16,9 @@ class GetMonthlyTrendUsecase {
   /// Spending per month for the [months] months ending with the month of
   /// [endDay], oldest first, zero-filled.
   Future<List<MonthSpending>> call(DateTime endDay, {int months = 6}) async {
+    if (months <= 0) {
+      return const [];
+    }
     final last = DateFormatter.startOfMonth(endDay);
     final first = DateTime(last.year, last.month - (months - 1));
     final receipts = await _repository.getBetween(

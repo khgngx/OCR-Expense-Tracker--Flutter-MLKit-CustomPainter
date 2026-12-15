@@ -14,8 +14,12 @@ class SaveReceiptUsecase {
 
   /// Assigns an id and createdAt when [receipt] is new (empty id).
   Future<Receipt> call(Receipt receipt) async {
-    if (receipt.total < 0) {
-      throw ArgumentError.value(receipt.total, 'total', 'must not be negative');
+    if (!receipt.total.isFinite || receipt.total < 0) {
+      throw ArgumentError.value(
+        receipt.total,
+        'total',
+        'must be a non-negative finite number',
+      );
     }
     final toSave = receipt.id.isEmpty
         ? receipt.copyWith(id: _uuid.v4(), createdAt: _now())

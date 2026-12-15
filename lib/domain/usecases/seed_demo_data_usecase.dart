@@ -13,6 +13,7 @@ class SeedDemoDataUsecase {
 
   final ReceiptRepository _repository;
   final DateTime Function() _now;
+  Future<int>? _inFlight;
 
   static const int _recent = 21;
   static const int _monthsBack = 5;
@@ -57,7 +58,21 @@ class SeedDemoDataUsecase {
     ),
   ];
 
-  Future<int> call() async {
+  Future<int> call() {
+    final active = _inFlight;
+    if (active != null) {
+      return active;
+    }
+    final future = _seed();
+    _inFlight = future;
+    return future.whenComplete(() {
+      if (identical(_inFlight, future)) {
+        _inFlight = null;
+      }
+    });
+  }
+
+  Future<int> _seed() async {
     final now = _now();
     for (var i = 0; i < count; i++) {
       await _repository.save(_build(i, now));
