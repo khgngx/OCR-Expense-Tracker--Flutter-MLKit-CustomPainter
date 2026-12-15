@@ -39,6 +39,7 @@ class _TransactionListScreenState extends State<TransactionListScreen>
   bool _loading = true;
   bool _hasMore = true;
   Object? _error;
+  int _requestId = 0;
 
   ReceiptFilter get _filter =>
       ReceiptFilter(query: _search.text, category: _category);
@@ -64,6 +65,7 @@ class _TransactionListScreenState extends State<TransactionListScreen>
   }
 
   void _onSearchChanged(String _) {
+    setState(() {});
     _debounce?.cancel();
     _debounce = Timer(_searchDebounce, reload);
   }
@@ -75,14 +77,13 @@ class _TransactionListScreenState extends State<TransactionListScreen>
 
   @override
   Future<void> reload() async {
+    final requestId = ++_requestId;
     final filter = _filter;
     try {
       final page = await AppScope.of(context).receiptRepository
           .search(filter, limit: _pageSize);
-      if (!mounted ||
-          filter.query != _filter.query ||
-          filter.category != _filter.category) {
-        return; // a newer search superseded this one
+      if (!mounted || requestId != _requestId) {
+        return; // a newer search or load superseded this one
       }
       setState(() {
         _receipts
@@ -93,7 +94,7 @@ class _TransactionListScreenState extends State<TransactionListScreen>
         _loading = false;
       });
     } on Exception catch (e) {
-      if (mounted) {
+      if (mounted && requestId == _requestId) {
         setState(() {
           _error = e;
           _loading = false;
@@ -103,14 +104,13 @@ class _TransactionListScreenState extends State<TransactionListScreen>
   }
 
   Future<void> _loadMore() async {
+    final requestId = ++_requestId;
     setState(() => _loading = true);
     final filter = _filter;
     try {
       final page = await AppScope.of(context).receiptRepository
           .search(filter, limit: _pageSize, offset: _receipts.length);
-      if (!mounted ||
-          filter.query != _filter.query ||
-          filter.category != _filter.category) {
+      if (!mounted || requestId != _requestId) {
         return;
       }
       setState(() {
@@ -119,9 +119,10 @@ class _TransactionListScreenState extends State<TransactionListScreen>
         _loading = false;
       });
     } on Exception catch (e) {
-      if (mounted) {
+      if (mounted && requestId == _requestId) {
         setState(() {
           _error = e;
+          _hasMore = false;
           _loading = false;
         });
       }
@@ -135,7 +136,21 @@ class _TransactionListScreenState extends State<TransactionListScreen>
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _receipts.removeWhere((x) => x.id == r.id));
-    await deps.receiptRepository.delete(r.id);
+    try {
+      await deps.receiptRepository.delete(r.id);
+    } on Exception catch (e) {
+      if (mounted) {
+        await reload();
+      }
+      if (messenger.mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.loadFailed('$e'))));
+      }
+      return;
+    }
+    if (!messenger.mounted) {
+      await deps.imageStorage.delete(r.thumbnailPath);
+      return;
+    }
     messenger.clearSnackBars();
     final reason = await messenger
         .showSnackBar(
@@ -144,7 +159,9 @@ class _TransactionListScreenState extends State<TransactionListScreen>
             action: SnackBarAction(
               label: l10n.undo,
               textColor: AppColors.lime,
-              onPressed: () => deps.receiptRepository.save(r),
+              onPressed: () {
+                deps.receiptRepository.save(r).catchError((_) {});
+              },
             ),
           ),
         )
@@ -180,6 +197,7 @@ class _TransactionListScreenState extends State<TransactionListScreen>
                         : IconButton(
                             icon: const Icon(Icons.close),
                             onPressed: () {
+                              _debounce?.cancel();
                               _search.clear();
                               setState(() {});
                               reload();
